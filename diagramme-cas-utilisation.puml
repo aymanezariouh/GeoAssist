@@ -1,0 +1,45 @@
+@startuml GeoAssist_Use_Cases
+left to right direction
+
+actor "Client" as Client
+actor "Technicien" as Tech
+
+rectangle "GeoAssist" {
+  usecase "Se connecter /\nse déconnecter" as UC_Auth
+
+  usecase "Gérer ses sites\n(consulter, créer, modifier)" as UC_Sites
+  usecase "Créer une intervention\n(signaler une panne)" as UC_Create
+  usecase "Consulter et filtrer\nses interventions" as UC_List
+  usecase "Consulter le détail,\nle journal et l'historique" as UC_Detail
+  usecase "Ajouter une note\n(avant la clôture)" as UC_Note
+  usecase "Consulter les statistiques\npar secteur et période" as UC_Stats
+
+  usecase "Déclarer sa disponibilité" as UC_Availability
+  usecase "Enregistrer sa position\n(navigateur ou carte)" as UC_Position
+  usecase "Rechercher les interventions\nproches avec un rayon\n(max. 5, triées par distance)" as UC_Search
+  usecase "Prendre en charge\nune intervention" as UC_Claim
+  usecase "Consulter ses missions" as UC_Missions
+  usecase "Démarrer une intervention" as UC_Start
+  usecase "Terminer une intervention" as UC_Finish
+}
+
+Client -- UC_Auth
+Client -- UC_Sites
+Client -- UC_Create
+Client -- UC_List
+Client -- UC_Detail
+Client -- UC_Note
+Client -- UC_Stats
+
+Tech -- UC_Auth
+Tech -- UC_Availability
+Tech -- UC_Position
+Tech -- UC_Search
+Tech -- UC_Claim
+Tech -- UC_Missions
+Tech -- UC_Detail
+Tech -- UC_Note
+Tech -- UC_Start
+Tech -- UC_Finish
+
+@enduml

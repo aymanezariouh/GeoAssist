@@ -1,0 +1,84 @@
+<mxfile host="app.diagrams.net" modified="2026-12-07T13:00:00.000Z" agent="ChatGPT" version="24.7.17" type="device">
+  <diagram id="geoassist-use-cases" name="Cas d'utilisation">
+    <mxGraphModel dx="1500" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system" value="GeoAssist" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#555555;strokeWidth=2;verticalAlign=top;spacingTop=14;fontStyle=1;fontSize=18;" vertex="1" parent="1">
+          <mxGeometry x="230" y="60" width="900" height="840" as="geometry" />
+        </mxCell>
+
+        <mxCell id="client" value="Client" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="80" y="420" width="80" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="technician" value="Technicien" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="420" width="100" height="120" as="geometry" />
+        </mxCell>
+
+        <mxCell id="auth" value="Se connecter / se déconnecter" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="535" y="100" width="290" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="sites" value="Gérer ses sites&#xa;(consulter, créer, modifier)" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="300" y="220" width="290" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="report" value="Créer une intervention&#xa;(signaler une panne)" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="300" y="330" width="290" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="client-list" value="Consulter et filtrer&#xa;ses interventions" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="300" y="440" width="290" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="detail" value="Consulter le détail, le journal&#xa;et l'historique" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="300" y="550" width="290" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="note" value="Ajouter une note&#xa;(avant la clôture)" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="605" y="440" width="260" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="stats" value="Consulter les statistiques&#xa;par secteur et période" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="300" y="670" width="290" height="75" as="geometry" />
+        </mxCell>
+
+        <mxCell id="availability" value="Déclarer sa disponibilité" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="750" y="220" width="300" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="position" value="Enregistrer sa position&#xa;(navigateur ou carte)" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="750" y="330" width="300" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="search" value="Rechercher les interventions proches&#xa;(rayon choisi, maximum 5, triées par distance)" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="700" y="550" width="400" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="claim" value="Prendre en charge&#xa;une intervention" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="750" y="670" width="300" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="missions" value="Consulter ses missions" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="750" y="780" width="300" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="start" value="Démarrer une intervention" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="400" y="780" width="270" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="finish" value="Terminer une intervention" style="ellipse;whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="400" y="855" width="270" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e-client-auth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="client" target="auth"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-client-sites" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="client" target="sites"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-client-report" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="client" target="report"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-client-list" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="client" target="client-list"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-client-detail" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="client" target="detail"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-client-note" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="client" target="note"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-client-stats" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="client" target="stats"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-tech-auth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="technician" target="auth"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tech-availability" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="technician" target="availability"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tech-position" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="technician" target="position"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tech-search" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="technician" target="search"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tech-claim" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="technician" target="claim"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tech-missions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="technician" target="missions"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tech-detail" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="technician" target="detail"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tech-note" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="technician" target="note"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tech-start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="technician" target="start"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-tech-finish" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="technician" target="finish"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

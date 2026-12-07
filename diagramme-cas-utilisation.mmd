@@ -1,0 +1,41 @@
+usecase-beta
+direction LR
+
+actor Client("Client")
+actor Technicien("Technicien")
+
+systemBoundary GeoAssist("GeoAssist")
+  Auth("Se connecter / se déconnecter")
+  Sites("Gérer ses sites : consulter, créer, modifier")
+  Signaler("Créer une intervention / signaler une panne")
+  ListeClient("Consulter et filtrer ses interventions")
+  Detail("Consulter le détail, le journal et l'historique")
+  Note("Ajouter une note avant la clôture")
+  Stats("Consulter les statistiques par secteur et période")
+  Disponibilite("Déclarer sa disponibilité")
+  Position("Enregistrer sa position via le navigateur ou la carte")
+  Recherche("Rechercher les interventions proches dans un rayon")
+  Prise("Prendre en charge une intervention")
+  Missions("Consulter ses missions")
+  Demarrer("Démarrer une intervention")
+  Terminer("Terminer une intervention")
+end
+
+Client --> Auth
+Client --> Sites
+Client --> Signaler
+Client --> ListeClient
+Client --> Detail
+Client --> Note
+Client --> Stats
+
+Technicien --> Auth
+Technicien --> Disponibilite
+Technicien --> Position
+Technicien --> Recherche
+Technicien --> Prise
+Technicien --> Missions
+Technicien --> Detail
+Technicien --> Note
+Technicien --> Demarrer
+Technicien --> Terminer
