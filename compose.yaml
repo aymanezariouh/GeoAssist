@@ -1,0 +1,12 @@
+services:
+  mongodb:
+    image: mongo:8
+    container_name: geoassist-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - geoassist_mongo_data:/data/db
+
+volumes:
+  geoassist_mongo_data:
