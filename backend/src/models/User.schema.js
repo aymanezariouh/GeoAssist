@@ -10,6 +10,17 @@ const pointSchema = new mongoose.Schema(
       type: [Number],
       required: true,
       default: undefined,
+      validate: (value) => {
+        return (
+          value.length === 2 &&
+          Number.isFinite(value[0]) &&
+          Number.isFinite(value[1]) &&
+          value[0] >= -180 &&
+          value[0] <= 180 &&
+          value[1] >= -90 &&
+          value[1] <= 90
+        );
+      },
     },
   },
   { _id: false },
