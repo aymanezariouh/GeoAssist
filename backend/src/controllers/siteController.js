@@ -1,0 +1,80 @@
+import Site from "../models/Site.schema.js";
+import Sector from "../models/sector.schema.js";
+import mongoose from "mongoose";
+
+export const createSite = async (req, res) => {
+  try {
+    const clientId = req.user.id;
+    const { name, address, sector, location } = req.body || {};
+
+    if (!name || !address || !sector || !location) {
+      return res.status(400).json({
+        error: "All fields are required",
+      });
+    }
+    if (!mongoose.isObjectIdOrHexString(sector)) {
+      return res.status(400).json({
+        error: "Invalid sector ID",
+      });
+    }
+    const existingSector = await Sector.findById(sector);
+
+    if (!existingSector) {
+      return res.status(404).json({
+        error: "Sector not found",
+      });
+    }
+
+    const coords = location.coordinates;
+
+    if (
+      location.type !== "Point" ||
+      !Array.isArray(coords) ||
+      coords.length !== 2 ||
+      !Number.isFinite(coords[0]) ||
+      !Number.isFinite(coords[1]) ||
+      coords[0] < -180 ||
+      coords[0] > 180 ||
+      coords[1] < -90 ||
+      coords[1] > 90
+    ) {
+      return res.status(400).json({
+        error: "Invalid geographical coordinates",
+      });
+    }
+
+    const matchingSector = await Sector.findOne({
+      _id: sector,
+      geometry: {
+        $geoIntersects: {
+          $geometry: {
+            type: "Point",
+            coordinates: location.coordinates,
+          },
+        },
+      },
+    });
+
+    if (!matchingSector) {
+      return res.status(400).json({
+        error: "The location is outside the selected sector",
+      });
+    }
+    const site = await Site.create({
+      name,
+      address,
+      sector,
+      client: clientId,
+      location,
+    });
+
+    return res.status(201).json({
+      message: "Site created successfully",
+      site,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      error: "Failed to create site",
+    });
+  }
+};
