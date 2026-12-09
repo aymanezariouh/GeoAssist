@@ -31,8 +31,8 @@ const sectorSchema = new mongoose.Schema(
     anchor: {
       type: {
         type: String,
-        enum: ["point"],
-        default: "point",
+        enum: ["Point"],
+        default: "Point",
       },
       coordinates: {
         type: [Number],
