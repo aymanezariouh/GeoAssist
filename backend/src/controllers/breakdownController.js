@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Breakdown from "../models/breakdown.schema.js";
 import Site from "../models/Site.schema.js";
+import User from "../models/User.schema.js";
 
 export const createBreakdown = async (req, res) => {
   try {
@@ -137,6 +138,57 @@ export const cancelBreakdown = async (req, res) => {
   } catch (error) {
     return res.status(500).json({
       error: "Failed to cancel breakdown",
+    });
+  }
+};
+export const findNearbyTechnicians = async (req, res) => {
+  try {
+    const id = req.params.id;
+    const clientId = req.user.id;
+
+    const breakdown = await Breakdown.findOne({
+      _id: id,
+      client: clientId,
+    }).populate("site", "location");
+    if (!breakdown || !breakdown.site) {
+      return res.status(404).json({
+        error: "Breakdown or site not found",
+      });
+    }
+
+    const coordinates = breakdown.site.location.coordinates;
+    const technicians = await User.aggregate([
+      {
+        $geoNear: {
+          near: {
+            type: "Point",
+            coordinates: coordinates,
+          },
+          key: "techDetails.lastGeoJSON",
+          distanceField: "distance",
+          spherical: true,
+          maxDistance: 5000,
+          query: {
+            role: "technician",
+            "techDetails.availability": true,
+          },
+        },
+      },
+      {
+        $limit: 5,
+      },
+      {
+        $project: {
+          name: 1,
+          distance: 1,
+          "techDetails.availability": 1,
+        },
+      },
+    ]);
+    return res.status(200).json({ technicians });
+  } catch (error) {
+    return res.status(500).json({
+      error: "Failed to find nearby technicians",
     });
   }
 };
