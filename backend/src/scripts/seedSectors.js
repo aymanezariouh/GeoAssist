@@ -18,7 +18,7 @@ const sectors = geoJSON.features.map((feature) => {
     category: feature.properties.category,
     geometry: feature.geometry,
     anchor: {
-      type: "Point",
+      type: "point",
       coordinates: [
         feature.properties.anchor_lon,
         feature.properties.anchor_lat,
