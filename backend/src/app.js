@@ -4,6 +4,7 @@ import authRoutes from "./routes/authRoutes.js";
 import sectorRoutes from "./routes/sectorRoutes.js";
 import siteRoutes from "./routes/siteRoutes.js";
 import breakdownRoutes from "./routes/breakdownRoutes.js";
+import technicianRoutes from "./routes/technicianRoutes.js";
 
 const app = express();
 
@@ -13,6 +14,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/sites", siteRoutes);
 app.use("/api/sectors", sectorRoutes);
 app.use("/api/breakdowns", breakdownRoutes);
+app.use("/api/technicians", technicianRoutes);
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", app: "GeoAssist API" });
 });

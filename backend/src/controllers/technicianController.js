@@ -49,3 +49,40 @@ export const updateLocation = async (req, res) => {
     });
   }
 };
+export const updateAvailability = async (req, res) => {
+  try {
+    const technicianId = req.user.id;
+    const { availability } = req.body || {};
+
+    if (typeof availability !== "boolean") {
+      return res.status(400).json({
+        error: "Availability must be a boolean",
+      });
+    }
+
+    const technician = await User.findByIdAndUpdate(
+      technicianId,
+      {
+        $set: {
+          "techDetails.availability": availability,
+        },
+      },
+      { new: true, runValidators: true },
+    ).select("-passwordHash");
+
+    if (!technician) {
+      return res.status(404).json({
+        error: "Technician not found",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Availability updated successfully",
+      technician,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      error: "Failed to update availability",
+    });
+  }
+};
