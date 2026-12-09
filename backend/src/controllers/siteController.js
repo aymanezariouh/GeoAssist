@@ -162,3 +162,34 @@ export const updateSite = async (req, res) => {
     });
   }
 };
+export const deleteSite = async (req, res) => {
+  try {
+    const id = req.params.id;
+    const clientId = req.user.id;
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return res.status(400).json({
+        error: "Invalid site ID",
+      });
+    }
+
+    const site = await Site.findOneAndDelete({
+      _id: id,
+      client: clientId,
+    });
+
+    if (!site) {
+      return res.status(404).json({
+        error: "Site not found",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Site deleted successfully",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      error: "Failed to delete site",
+    });
+  }
+};
