@@ -122,3 +122,43 @@ export const getSiteById = async (req, res) => {
     });
   }
 };
+export const updateSite = async (req, res) => {
+  try {
+    const id = req.params.id;
+    const clientId = req.user.id;
+    const { name, address } = req.body || {};
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return res.status(400).json({
+        error: "Invalid site ID",
+      });
+    }
+
+    if (!name || !address) {
+      return res.status(400).json({
+        error: "Name and address are required",
+      });
+    }
+
+    const site = await Site.findOneAndUpdate(
+      { _id: id, client: clientId },
+      { $set: { name, address } },
+      { new: true, runValidators: true },
+    );
+
+    if (!site) {
+      return res.status(404).json({
+        error: "Site not found",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Site updated successfully",
+      site,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      error: "Failed to update site",
+    });
+  }
+};
