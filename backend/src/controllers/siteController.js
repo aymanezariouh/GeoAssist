@@ -95,3 +95,30 @@ export const getAllSites = async (req, res) => {
     });
   }
 };
+export const getSiteById = async (req, res) => {
+  try {
+    const id = req.params.id;
+    const clientId = req.user.id;
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return res.status(400).json({
+        error: "Invalid site ID",
+      });
+    }
+    const site = await Site.findOne({
+      _id: id,
+      client: clientId,
+    });
+    if (!site) {
+      return res.status(404).json({
+        error: "Site not found",
+      });
+    }
+
+    return res.status(200).json({ site });
+  } catch (error) {
+    return res.status(500).json({
+      error: "Failed to retrieve site",
+    });
+  }
+};
