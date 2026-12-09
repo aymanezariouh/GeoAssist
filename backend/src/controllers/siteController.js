@@ -78,3 +78,20 @@ export const createSite = async (req, res) => {
     });
   }
 };
+export const getAllSites = async (req, res) => {
+  try {
+    const clientId = req.user.id;
+
+    const sites = await Site.find({
+      client: clientId,
+    })
+      .populate("sector", "code name_fr name_ar")
+      .populate("client", "name");
+
+    return res.status(200).json({ sites });
+  } catch (error) {
+    return res.status(500).json({
+      error: "Failed to retrieve sites",
+    });
+  }
+};
