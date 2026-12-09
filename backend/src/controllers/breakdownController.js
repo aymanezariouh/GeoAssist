@@ -69,3 +69,32 @@ export const getAllBreakdowns = async (req, res) => {
     });
   }
 };
+export const getBreakdownById = async (req, res) => {
+  try {
+    const id = req.params.id;
+    const clientId = req.user.id;
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+      return res.status(400).json({
+        error: "Invalid breakdown ID",
+      });
+    }
+
+    const breakdown = await Breakdown.findOne({
+      _id: id,
+      client: clientId,
+    }).populate("site", "name address location");
+
+    if (!breakdown) {
+      return res.status(404).json({
+        error: "Breakdown not found",
+      });
+    }
+
+    return res.status(200).json({ breakdown });
+  } catch (error) {
+    return res.status(500).json({
+      error: "Failed to retrieve breakdown",
+    });
+  }
+};
