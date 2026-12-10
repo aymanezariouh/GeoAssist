@@ -3,12 +3,15 @@ import Sector from "../models/sector.schema.js";
 import mongoose from "mongoose";
 import Breakdown from "../models/breakdown.schema.js";
 
+const isNonBlankString = (value) =>
+  typeof value === "string" && value.trim().length > 0;
+
 export const createSite = async (req, res) => {
   try {
-    const clientId = req.user.id;
+    const clientId = req.user.userId;
     const { name, address, sector, location } = req.body || {};
 
-    if (!name || !address || !sector || !location) {
+    if (!isNonBlankString(name) || !isNonBlankString(address) || !sector || !location) {
       return res.status(400).json({
         error: "All fields are required",
       });
@@ -61,6 +64,7 @@ export const createSite = async (req, res) => {
         error: "The location is outside the selected sector",
       });
     }
+    console.log("Authenticated user:", req.user);
     const site = await Site.create({
       name,
       address,
@@ -74,6 +78,7 @@ export const createSite = async (req, res) => {
       site,
     });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({
       error: "Failed to create site",
     });
@@ -81,13 +86,17 @@ export const createSite = async (req, res) => {
 };
 export const getAllSites = async (req, res) => {
   try {
-    const clientId = req.user.id;
+    const clientId = req.user.userId;
 
     const sites = await Site.find({
       client: clientId,
     })
       .populate("sector", "code name_fr name_ar")
       .populate("client", "name");
+
+    console.log("Authenticated user:", req.user);
+    console.log("Client ID:", clientId);
+    console.log("Sites:", sites);
 
     return res.status(200).json({ sites });
   } catch (error) {
@@ -99,7 +108,7 @@ export const getAllSites = async (req, res) => {
 export const getSiteById = async (req, res) => {
   try {
     const id = req.params.id;
-    const clientId = req.user.id;
+    const clientId = req.user.userId;
 
     if (!mongoose.isObjectIdOrHexString(id)) {
       return res.status(400).json({
@@ -126,7 +135,7 @@ export const getSiteById = async (req, res) => {
 export const updateSite = async (req, res) => {
   try {
     const id = req.params.id;
-    const clientId = req.user.id;
+    const clientId = req.user.userId;
     const { name, address } = req.body || {};
 
     if (!mongoose.isObjectIdOrHexString(id)) {
@@ -135,15 +144,29 @@ export const updateSite = async (req, res) => {
       });
     }
 
-    if (!name || !address) {
+    const updates = {};
+    if (name !== undefined) {
+      if (!isNonBlankString(name)) {
+        return res.status(400).json({ error: "Name must be a nonempty string" });
+      }
+      updates.name = name.trim();
+    }
+    if (address !== undefined) {
+      if (!isNonBlankString(address)) {
+        return res.status(400).json({ error: "Address must be a nonempty string" });
+      }
+      updates.address = address.trim();
+    }
+
+    if (Object.keys(updates).length === 0) {
       return res.status(400).json({
-        error: "Name and address are required",
+        error: "Name or address is required",
       });
     }
 
     const site = await Site.findOneAndUpdate(
       { _id: id, client: clientId },
-      { $set: { name, address } },
+      { $set: updates },
       { new: true, runValidators: true },
     );
 
@@ -164,9 +187,10 @@ export const updateSite = async (req, res) => {
   }
 };
 export const deleteSite = async (req, res) => {
+  let session;
   try {
     const id = req.params.id;
-    const clientId = req.user.id;
+    const clientId = req.user.userId;
 
     if (!mongoose.isObjectIdOrHexString(id)) {
       return res.status(400).json({
@@ -174,38 +198,42 @@ export const deleteSite = async (req, res) => {
       });
     }
 
-    const site = await Site.findOne({
-      _id: id,
-      client: clientId,
-    });
+    session = await mongoose.startSession();
+    await session.withTransaction(async () => {
+      // Creating a breakdown also writes this site in its transaction.
+      // The shared write makes either concurrent operation retry.
+      const site = await Site.findOneAndDelete(
+        { _id: id, client: clientId },
+        { session },
+      );
+      if (!site) {
+        throw new Error("SITE_NOT_FOUND");
+      }
 
-    if (!site) {
-      return res.status(404).json({
-        error: "Site not found",
-      });
-    }
-
-    const hasBreakdowns = await Breakdown.exists({
-      site: id,
-    });
-
-    if (hasBreakdowns) {
-      return res.status(409).json({
-        error: "Cannot delete a site with existing breakdowns",
-      });
-    }
-
-    await Site.deleteOne({
-      _id: id,
-      client: clientId,
+      const hasBreakdowns = await Breakdown.exists({ site: id }).session(session);
+      if (hasBreakdowns) {
+        throw new Error("SITE_HAS_BREAKDOWNS");
+      }
     });
 
     return res.status(200).json({
       message: "Site deleted successfully",
     });
   } catch (error) {
+    if (error.message === "SITE_NOT_FOUND") {
+      return res.status(404).json({ error: "Site not found" });
+    }
+    if (error.message === "SITE_HAS_BREAKDOWNS") {
+      return res.status(409).json({
+        error: "Cannot delete a site with existing breakdowns",
+      });
+    }
     return res.status(500).json({
       error: "Failed to delete site",
     });
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 };

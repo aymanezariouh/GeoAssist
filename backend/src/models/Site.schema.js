@@ -22,6 +22,11 @@ const siteSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    breakdownVersion: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
     location: {
       type: {
         type: String,
