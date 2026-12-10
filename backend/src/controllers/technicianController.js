@@ -1,9 +1,10 @@
 import User from "../models/User.schema.js";
 import Mission from "../models/missionSchema.js";
+import mongoose from "mongoose";
 
 export const updateLocation = async (req, res) => {
   try {
-    const technicianId = req.user.id;
+    const technicianId = req.user.userId;
     const { coordinates } = req.body || {};
 
     if (
@@ -29,6 +30,7 @@ export const updateLocation = async (req, res) => {
             type: "Point",
             coordinates,
           },
+          "techDetails.positionUpdatedAt": new Date(),
         },
       },
       { new: true, runValidators: true },
@@ -51,8 +53,9 @@ export const updateLocation = async (req, res) => {
   }
 };
 export const updateAvailability = async (req, res) => {
+  let session;
   try {
-    const technicianId = req.user.id;
+    const technicianId = req.user.userId;
     const { availability } = req.body || {};
 
     if (typeof availability !== "boolean") {
@@ -60,43 +63,48 @@ export const updateAvailability = async (req, res) => {
         error: "Availability must be a boolean",
       });
     }
-    if (availability === true) {
-      const activeMission = await Mission.exists({
-        technician: technicianId,
-        status: {
-          $in: ["pending", "accepted", "in_progress"],
-        },
-      });
-
-      if (activeMission) {
-        return res.status(409).json({
-          error: "You already have an active mission",
-        });
+    session = await mongoose.startSession();
+    let technician;
+    await session.withTransaction(async () => {
+      if (availability === true) {
+        const activeMission = await Mission.exists({
+          technician: technicianId,
+          status: { $in: ["pending", "accepted", "in_progress"] },
+        }).session(session);
+        if (activeMission) {
+          throw new Error("ACTIVE_MISSION");
+        }
       }
-    }
-    const technician = await User.findByIdAndUpdate(
-      technicianId,
-      {
-        $set: {
-          "techDetails.availability": availability,
-        },
-      },
-      { new: true, runValidators: true },
-    ).select("-passwordHash");
 
-    if (!technician) {
-      return res.status(404).json({
-        error: "Technician not found",
-      });
-    }
+      // Assignment writes this same User document in its transaction.
+      // A conflict retries the mission check against the committed state.
+      technician = await User.findOneAndUpdate(
+        { _id: technicianId, role: "technician" },
+        { $set: { "techDetails.availability": availability } },
+        { session, new: true, runValidators: true },
+      ).select("-passwordHash");
+      if (!technician) {
+        throw new Error("TECHNICIAN_NOT_FOUND");
+      }
+    });
 
     return res.status(200).json({
       message: "Availability updated successfully",
       technician,
     });
   } catch (error) {
+    if (error.message === "ACTIVE_MISSION") {
+      return res.status(409).json({ error: "You already have an active mission" });
+    }
+    if (error.message === "TECHNICIAN_NOT_FOUND") {
+      return res.status(404).json({ error: "Technician not found" });
+    }
     return res.status(500).json({
       error: "Failed to update availability",
     });
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 };
