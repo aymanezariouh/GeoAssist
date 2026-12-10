@@ -11,7 +11,7 @@ async function startServer() {
       console.log(`GeoAssist API listening on http://localhost:${port}`);
     });
   } catch (error) {
-    console.log("errore in conection with db");
+    console.error("Database connection failed:", error.message);
     process.exit(1);
   }
 }
