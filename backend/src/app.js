@@ -5,6 +5,7 @@ import sectorRoutes from "./routes/sectorRoutes.js";
 import siteRoutes from "./routes/siteRoutes.js";
 import breakdownRoutes from "./routes/breakdownRoutes.js";
 import technicianRoutes from "./routes/technicianRoutes.js";
+import missionRoutes from "./routes/missionRoutes.js";
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.use("/api/sites", siteRoutes);
 app.use("/api/sectors", sectorRoutes);
 app.use("/api/breakdowns", breakdownRoutes);
 app.use("/api/technicians", technicianRoutes);
+app.use("/api/missions", missionRoutes);
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", app: "GeoAssist API" });
 });
