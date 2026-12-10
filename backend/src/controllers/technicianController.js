@@ -1,4 +1,5 @@
 import User from "../models/User.schema.js";
+import Mission from "../models/missionSchema.js";
 
 export const updateLocation = async (req, res) => {
   try {
@@ -59,7 +60,20 @@ export const updateAvailability = async (req, res) => {
         error: "Availability must be a boolean",
       });
     }
+    if (availability === true) {
+      const activeMission = await Mission.exists({
+        technician: technicianId,
+        status: {
+          $in: ["pending", "accepted", "in_progress"],
+        },
+      });
 
+      if (activeMission) {
+        return res.status(409).json({
+          error: "You already have an active mission",
+        });
+      }
+    }
     const technician = await User.findByIdAndUpdate(
       technicianId,
       {
