@@ -10,16 +10,19 @@ const pointSchema = new mongoose.Schema(
       type: [Number],
       required: true,
       default: undefined,
-      validate: (value) => {
-        return (
-          value.length === 2 &&
-          Number.isFinite(value[0]) &&
-          Number.isFinite(value[1]) &&
-          value[0] >= -180 &&
-          value[0] <= 180 &&
-          value[1] >= -90 &&
-          value[1] <= 90
-        );
+      validate: {
+        validator: (value) => {
+          return (
+            value.length === 2 &&
+            Number.isFinite(value[0]) &&
+            Number.isFinite(value[1]) &&
+            value[0] >= -180 &&
+            value[0] <= 180 &&
+            value[1] >= -90 &&
+            value[1] <= 90
+          );
+        },
+        message: "Invalid geographical coordinates",
       },
     },
   },
@@ -66,6 +69,6 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
-
+userSchema.index({ "techDetails.lastGeoJSON": "2dsphere" });
 const User = mongoose.model("User", userSchema);
 export default User;
