@@ -7,7 +7,7 @@ export const assignMission = async (req, res) => {
   let session;
 
   try {
-    const clientId = req.user.id;
+    const clientId = req.user.userId;
     const { breakdownId, technicianId } = req.body || {};
 
     if (
@@ -107,7 +107,7 @@ const changeMissionStatus = async (req, res, currentStatus, newStatus) => {
 
   try {
     const id = req.params.id;
-    const technicianId = req.user.id;
+    const technicianId = req.user.userId;
 
     if (!mongoose.isObjectIdOrHexString(id)) {
       return res.status(400).json({
@@ -229,7 +229,7 @@ export const completeMission = (req, res) => {
 };
 export const getAllMissions = async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user.userId;
     const role = req.user.role;
 
     const filter =
@@ -251,7 +251,7 @@ export const getAllMissions = async (req, res) => {
 export const getMissionById = async (req, res) => {
   try {
     const id = req.params.id;
-    const userId = req.user.id;
+    const userId = req.user.userId;
     const role = req.user.role;
 
     if (!mongoose.isObjectIdOrHexString(id)) {
