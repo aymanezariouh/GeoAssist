@@ -1,6 +1,7 @@
 import Site from "../models/Site.schema.js";
 import Sector from "../models/sector.schema.js";
 import mongoose from "mongoose";
+import Breakdown from "../models/breakdown.schema.js";
 
 export const createSite = async (req, res) => {
   try {
@@ -173,7 +174,7 @@ export const deleteSite = async (req, res) => {
       });
     }
 
-    const site = await Site.findOneAndDelete({
+    const site = await Site.findOne({
       _id: id,
       client: clientId,
     });
@@ -183,6 +184,21 @@ export const deleteSite = async (req, res) => {
         error: "Site not found",
       });
     }
+
+    const hasBreakdowns = await Breakdown.exists({
+      site: id,
+    });
+
+    if (hasBreakdowns) {
+      return res.status(409).json({
+        error: "Cannot delete a site with existing breakdowns",
+      });
+    }
+
+    await Site.deleteOne({
+      _id: id,
+      client: clientId,
+    });
 
     return res.status(200).json({
       message: "Site deleted successfully",
