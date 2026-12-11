@@ -1,10 +1,13 @@
-import { StrictMode } from 'react'
+import React, { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App.jsx'
+import AppRoutes from './Routes.jsx'
+import { AuthProvider } from './AuthContext.jsx'
+import { BrowserRouter } from 'react-router'
+import 'leaflet/dist/leaflet.css'
 import './styles.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <BrowserRouter><AuthProvider><AppRoutes /></AuthProvider></BrowserRouter>
   </StrictMode>,
 )
