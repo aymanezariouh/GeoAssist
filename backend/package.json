@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test:integration": "node --test tests/integration.test.js",
     "seed:users": "node src/seeds/seedUsers.js",
     "seed:sectors": "node src/scripts/seedSectors.js",
     "seed:demo": "node src/seeds/seedDemo.js",
