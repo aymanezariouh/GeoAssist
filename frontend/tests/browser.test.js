@@ -1,0 +1,110 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import fs from "node:fs/promises";
+import mongoose from "mongoose";
+import bcrypt from "bcrypt";
+import { chromium } from "playwright";
+import User from "../../backend/src/models/User.schema.js";
+import Sector from "../../backend/src/models/sector.schema.js";
+import Site from "../../backend/src/models/Site.schema.js";
+import Breakdown from "../../backend/src/models/breakdown.schema.js";
+
+const frontendRoot = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
+const projectRoot = path.resolve(frontendRoot, "..");
+
+test("browser client and technician workflow, refresh, role guard, map, and mobile layout", async () => {
+  const dbName = `geoassist_browser_${Date.now()}_${process.pid}`;
+  process.env.JWT_SECRET = `browser-test-${Date.now()}-${Math.random()}`;
+  process.env.JWT_EXPIRES_IN = "1h";
+  process.env.CLIENT_URL = "http://127.0.0.1:5173";
+  let server;
+  let vite;
+  let browser;
+  try {
+    await mongoose.connect(`mongodb://127.0.0.1:27018/${dbName}?replicaSet=rs0`, { serverSelectionTimeoutMS: 5000 });
+    await Promise.all([User.init(), Sector.init(), Site.init(), Breakdown.init()]);
+    const password = `test-${Date.now()}`;
+    const passwordHash = await bcrypt.hash(password, 4);
+    const client = await User.create({ name: "Browser Client", email: "browser.client@integration.test", passwordHash, role: "client" });
+    await User.create({ name: "Browser Tech", email: "browser.tech@integration.test", passwordHash, role: "technician" });
+    const sector = await Sector.create({ code: "BROWSER", name_fr: "Browser sector", name_ar: "Browser", geometry: { type: "Polygon", coordinates: [[[-3, 35], [-2, 35], [-2, 36], [-3, 36], [-3, 35]]] }, anchor: { type: "Point", coordinates: [-2.93, 35.17] } });
+    const site = await Site.create({ name: "Browser site", address: "Nador", client: client._id, sector: sector._id, location: sector.anchor });
+    await Breakdown.create({ title: "Browser breakdown", description: "Test mission", site: site._id, client: client._id, sector: sector._id, location: site.location, history: [{ status: "pending", actor: client._id }] });
+    const { default: app } = await import("../../backend/src/app.js");
+    server = app.listen(0, "127.0.0.1");
+    await new Promise((resolve) => server.once("listening", resolve));
+    const apiUrl = `http://127.0.0.1:${server.address().port}/api`;
+    const vitePath = path.join(projectRoot, "node_modules", "vite", "bin", "vite.js");
+    vite = spawn(process.execPath, [vitePath, "--host", "127.0.0.1", "--port", "5173", "--strictPort"], { cwd: frontendRoot, env: { ...process.env, VITE_API_BASE_URL: apiUrl }, stdio: "ignore" });
+    let ready = false;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      try { ready = (await fetch("http://127.0.0.1:5173")).ok; if (ready) break; } catch { /* wait for Vite */ }
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    assert.ok(ready, "Vite server did not start");
+    browser = await chromium.launch({ channel: "chrome", headless: true });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await page.goto("http://127.0.0.1:5173/login");
+    await page.getByLabel("Email address").fill(client.email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: /Sign in to GeoAssist/ }).click();
+    await page.waitForURL("**/client/overview");
+    await page.getByRole("heading", { name: /Good to see you/ }).waitFor();
+    await page.reload();
+    await page.getByRole("heading", { name: /Good to see you/ }).waitFor();
+    await page.goto("http://127.0.0.1:5173/client/map");
+    await page.locator(".leaflet-container").waitFor();
+    await page.getByText("Browser site").first().waitFor();
+    await fs.mkdir(path.join(projectRoot, "test-result"), { recursive: true });
+    await page.screenshot({ path: path.join(projectRoot, "test-result", "mobile-client.png"), fullPage: true });
+    const width = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: window.innerWidth }));
+    assert.ok(width.content <= width.viewport + 2, `mobile horizontal overflow: ${JSON.stringify(width)}`);
+    await page.goto("http://127.0.0.1:5173/technician/overview");
+    await page.waitForURL("**/unauthorized");
+    await page.goto("http://127.0.0.1:5173/client/overview");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL("**/login");
+    await page.reload();
+    await page.getByRole("heading", { name: "Welcome back." }).waitFor();
+    await page.getByLabel("Email address").fill("browser.tech@integration.test");
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: /Sign in to GeoAssist/ }).click();
+    await page.waitForURL("**/technician/overview");
+    await page.getByRole("button", { name: "Field settings" }).click();
+    await page.getByLabel("Longitude").fill("-2.93");
+    await page.getByLabel("Latitude").fill("35.17");
+    await page.getByRole("button", { name: "Update location" }).click();
+    await page.getByText("Your location was updated.").waitFor();
+    await page.getByRole("button", { name: "Mark available" }).click();
+    await page.getByText("You are marked available.").waitFor();
+    await page.getByRole("button", { name: "Map", exact: true }).click();
+    await page.getByRole("button", { name: "Find nearby breakdowns" }).click();
+    await page.getByRole("button", { name: "Take mission" }).waitFor();
+    await page.getByRole("button", { name: "Take mission" }).click();
+    await page.waitForURL("**/technician/missions");
+    await page.getByRole("button", { name: "Accept mission" }).click();
+    await page.getByRole("button", { name: "Start work" }).click();
+    await page.getByRole("button", { name: "Complete mission" }).click();
+    await page.getByText("Mission completed.").waitFor();
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByLabel("Email address").fill(client.email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: /Sign in to GeoAssist/ }).click();
+    await page.waitForURL("**/client/overview");
+    await page.getByRole("button", { name: "Breakdowns", exact: true }).click();
+    await page.locator(".select-row").filter({ hasText: "Browser breakdown" }).getByText("Resolved").waitFor();
+    assert.deepEqual(pageErrors, []);
+  } finally {
+    if (browser) await browser.close();
+    if (vite?.exitCode === null) { vite.kill(); await new Promise((resolve) => vite.once("exit", resolve)); }
+    if (server) await new Promise((resolve) => server.close(resolve));
+    if (mongoose.connection.readyState === 1 && mongoose.connection.db.databaseName === dbName) await mongoose.connection.db.dropDatabase();
+    await mongoose.disconnect();
+  }
+});
