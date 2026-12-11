@@ -19,6 +19,7 @@
    | Site outside sector or marker in wrong place | Longitude/latitude reversed | Store GeoJSON `[lon, lat]`; convert only for Leaflet |
    | Transaction error on localhost | Standalone MongoDB | Initialize replica set and verify primary |
    | Login disappears on refresh | React-only session state | Restore from localStorage and validate `/auth/me` |
+   | Edit/delete targets the first site after adding another | Workspace unmounted pages during refresh | Keep current page mounted after first load; preserve local selected ID |
    | Two assignments or partial reserve | Separate writes without transaction/condition | Use conditional writes within `withTransaction` |
 
 11. **Debug:** Never print passwords, JWTs, or full connection URIs. Print a safe route name/status and use the isolated test to inspect document fields.

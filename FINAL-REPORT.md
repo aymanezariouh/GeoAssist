@@ -15,13 +15,13 @@ The React/Vite client now has persistent JWT sessions, `/auth/me` validation, pu
 
 - Backend: `backend/src/app.js`, `config/db.js`, controllers, routes, breakdown/sector models, seeds/scripts, `backend/.env.example`, `backend/package.json`, `backend/tests/integration.test.js`.
 - Frontend: `frontend/src/App.jsx`, `main.jsx`, `api.js`, `AuthContext.jsx`, `Routes.jsx`, `Workspace.jsx`, page components, styles, `frontend/package.json`, `frontend/tests/browser.test.js`, package lock.
-- Documentation: root README, this report, `CHANGELOG.md`, `learning-guide/00`–`15`, `diagramme-classes-implementation.mmd`, and `test-result/`.
+- Documentation: root README, `API.md`, this report, `CHANGELOG.md`, `learning-guide/00`–`15`, `diagramme-classes-implementation.mmd`, and `test-result/`.
 
 The frontend workspace was already present as uncommitted work before this completion pass. It was extended in place and kept in the Git history without discarding it.
 
 ## Bugs fixed
 
-The prior code already contained committed fixes for JWT `userId` consistency and transactional assignment/deletion. This pass fixed mixed-case email login, absent session restoration, state-only navigation, missing site edit/delete UI, map placeholder, missing browser geolocation, missing status filters/notes/history/statistics, missing technician proximity/claim, unsafe connection URI logging, and malformed JSON stack-trace responses. It added server-side distance revalidation to reject stale or forged assignment requests.
+The prior code already contained committed fixes for JWT `userId` consistency and transactional assignment/deletion. This pass fixed mixed-case email login, absent session restoration, state-only navigation, missing site edit/delete UI, map placeholder, missing browser geolocation, missing status filters/notes/history/statistics, missing technician proximity/claim, unsafe connection URI logging, and malformed JSON stack-trace responses. An extended browser test found and fixed workspace refresh unmounting the selected site. The API now revalidates distance to reject stale or forged assignment requests.
 
 ## Test results
 

@@ -50,6 +50,8 @@ If MongoDB is installed directly on Windows, it may run as a standalone service 
 
 ## API summary
 
+See [API.md](API.md) for the full request/response contract and error cases.
+
 Every protected route expects `Authorization: Bearer <JWT>`. Login returns a token and `{ id, name, email, role }`; `/auth/me` validates a restored session. IDs in ownership filters come from `req.user.userId`, never from request bodies.
 
 | Method and path | Role | Purpose |
