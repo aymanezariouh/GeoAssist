@@ -58,9 +58,24 @@ test("browser client and technician workflow, refresh, role guard, map, and mobi
     await page.getByRole("heading", { name: /Good to see you/ }).waitFor();
     await page.reload();
     await page.getByRole("heading", { name: /Good to see you/ }).waitFor();
+    await page.getByRole("button", { name: "Sites", exact: true }).click();
+    await page.getByLabel("Site name").fill("UI test site");
+    await page.getByLabel("Address", { exact: true }).fill("Nador test address");
+    await page.getByLabel("Sector").selectOption(sector.id);
+    await page.getByRole("button", { name: "Add site" }).click();
+    await page.getByRole("button", { name: "Edit site" }).click();
+    await page.getByLabel("Site name").last().fill("UI test site edited");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByText("Site updated.").waitFor();
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "Delete site" }).click();
+    await page.getByText("Site deleted.").waitFor();
     await page.goto("http://127.0.0.1:5173/client/map");
     await page.locator(".leaflet-container").waitFor();
     await page.getByText("Browser site").first().waitFor();
+    await page.locator(".leaflet-marker-icon").first().click();
+    await page.locator(".leaflet-popup").getByText("Browser site").waitFor();
+    assert.ok((await page.locator(".leaflet-interactive").count()) > 0, "sector GeoJSON should render");
     await fs.mkdir(path.join(projectRoot, "test-result"), { recursive: true });
     await page.screenshot({ path: path.join(projectRoot, "test-result", "mobile-client.png"), fullPage: true });
     const width = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: window.innerWidth }));
@@ -77,6 +92,8 @@ test("browser client and technician workflow, refresh, role guard, map, and mobi
     await page.getByRole("button", { name: /Sign in to GeoAssist/ }).click();
     await page.waitForURL("**/technician/overview");
     await page.getByRole("button", { name: "Field settings" }).click();
+    await page.getByRole("button", { name: "Use browser location" }).click();
+    await page.getByText(/Enter coordinates manually/).waitFor();
     await page.getByLabel("Longitude").fill("-2.93");
     await page.getByLabel("Latitude").fill("35.17");
     await page.getByRole("button", { name: "Update location" }).click();
@@ -99,6 +116,16 @@ test("browser client and technician workflow, refresh, role guard, map, and mobi
     await page.waitForURL("**/client/overview");
     await page.getByRole("button", { name: "Breakdowns", exact: true }).click();
     await page.locator(".select-row").filter({ hasText: "Browser breakdown" }).getByText("Resolved").waitFor();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.screenshot({ path: path.join(projectRoot, "test-result", "desktop-client.png"), fullPage: true });
+    const desktopWidth = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, viewport: window.innerWidth }));
+    assert.ok(desktopWidth.content <= desktopWidth.viewport + 2, `desktop horizontal overflow: ${JSON.stringify(desktopWidth)}`);
+    await page.evaluate(() => {
+      const session = JSON.parse(localStorage.getItem("geoassist-session"));
+      localStorage.setItem("geoassist-session", JSON.stringify({ ...session, token: "invalid.token.value" }));
+    });
+    await page.reload();
+    await page.waitForURL("**/login");
     assert.deepEqual(pageErrors, []);
   } finally {
     if (browser) await browser.close();

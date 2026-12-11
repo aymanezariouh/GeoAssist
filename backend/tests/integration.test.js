@@ -60,6 +60,8 @@ test("real HTTP workflow against an isolated MongoDB replica set database", asyn
     const point = { type: "Point", coordinates: [-2.93, 35.17] };
     await expectStatus("/sites", clientToken, "POST", { name: "Bad", address: "Bad", sector: sector.id, location: { type: "Point", coordinates: [35.17, -200] } }, 400);
     const site = (await expectStatus("/sites", clientToken, "POST", { name: "Test site", address: "Nador", sector: sector.id, location: point }, 201)).site;
+    const disposableSite = (await expectStatus("/sites", clientToken, "POST", { name: "Disposable site", address: "Nador", sector: sector.id, location: point }, 201)).site;
+    await expectStatus(`/sites/${disposableSite._id}`, clientToken, "DELETE", undefined, 200);
     await expectStatus(`/sites/${site._id}`, otherClientToken, "GET", undefined, 404);
     await expectStatus(`/sites/${site._id}`, clientToken, "PATCH", { name: "Updated test site" }, 200);
     await expectStatus("/breakdowns", otherClientToken, "POST", { title: "Not owned", description: "Attempt", site: site._id }, 404);
@@ -108,6 +110,14 @@ test("real HTTP workflow against an isolated MongoDB replica set database", asyn
     const claimable = (await expectStatus("/breakdowns", clientToken, "POST", { title: "Claim me", description: "Nearby task", site: site._id }, 201)).breakdown;
     await expectStatus("/missions/claim", techToken, "POST", { breakdownId: claimable._id, radiusKm: 1 }, 201);
     assert.equal((await Breakdown.findById(claimable._id)).status, "assigned");
+    const raceBreakdown = (await expectStatus("/breakdowns", clientToken, "POST", { title: "Concurrent assignment", description: "One winner", site: site._id }, 201)).breakdown;
+    const [raceTech1, raceTech2] = await User.create([
+      { name: "Race tech one", email: "race.one@integration.test", passwordHash, role: "technician", techDetails: { availability: true, lastGeoJSON: point } },
+      { name: "Race tech two", email: "race.two@integration.test", passwordHash, role: "technician", techDetails: { availability: true, lastGeoJSON: point } },
+    ]);
+    const raceResults = await Promise.all([raceTech1, raceTech2].map((technician) => request("/missions", clientToken, "POST", { breakdownId: raceBreakdown._id, technicianId: technician.id })));
+    assert.deepEqual(raceResults.map((result) => result.status).sort(), [201, 409], JSON.stringify(raceResults));
+    assert.equal(await Mission.countDocuments({ breakdown: raceBreakdown._id }), 1);
     const now = new Date();
     const statisticsSector = await Sector.create({ code: "STATS", name_fr: "Statistics sector", name_ar: "Stats", geometry: polygon, anchor: { type: "Point", coordinates: [-2.93, 35.17] } });
     const sampleSector = statisticsSector._id;
@@ -124,6 +134,10 @@ test("real HTTP workflow against an isolated MongoDB replica set database", asyn
     assert.equal((await expectStatus("/statistics/sectors", otherClientToken, "GET", undefined, 200)).statistics.length, 0);
     await expectStatus("/statistics/sectors?start=bad", clientToken, "GET", undefined, 400);
     assert.equal((await expectStatus(`/breakdowns?status=resolved&sector=${sampleSector}`, clientToken, "GET", undefined, 200)).breakdowns.length, 2);
+    await Sector.updateOne({ _id: sector._id }, { $set: { active: false } });
+    assert.equal((await expectStatus("/sectors", null, "GET", undefined, 200)).sector.some((item) => item._id === sector.id), false);
+    await expectStatus("/sites", clientToken, "POST", { name: "Inactive sector site", address: "Nador", sector: sector.id, location: point }, 404);
+    await expectStatus("/breakdowns", clientToken, "POST", { title: "Inactive sector report", description: "Not allowed", site: site._id }, 409);
     t.diagnostic("HTTP workflow, ownership, JWT, transaction rollback, geospatial search, notes, history, and statistics passed");
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
