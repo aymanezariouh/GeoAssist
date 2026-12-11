@@ -1,0 +1,14 @@
+classDiagram
+  class User { name; email; passwordHash; role; techDetails }
+  class Sector { code; name_fr; name_ar; active; geometry; anchor }
+  class Site { name; address; location; breakdownVersion }
+  class Breakdown { title; description; priority; status; location; resolvedAt; notes; history }
+  class Mission { status; startedAt; completedAt }
+  User "1 client" --> "many" Site : owns
+  Sector "1" --> "many" Site : contains
+  User "1 client" --> "many" Breakdown : reports
+  Site "1" --> "many" Breakdown : source
+  Sector "1" --> "many" Breakdown : frozen geography
+  Breakdown "1" --> "many" Mission : assignment attempts
+  User "1 technician" --> "many" Mission : assigned
+  User "1 client" --> "many" Mission : owns
