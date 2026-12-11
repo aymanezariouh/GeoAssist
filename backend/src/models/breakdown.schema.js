@@ -17,6 +17,11 @@ const breakdownSchema = new mongoose.Schema(
       ref: "Site",
       required: true,
     },
+    sector: { type: mongoose.Schema.Types.ObjectId, ref: "Sector" },
+    location: {
+      type: { type: String, enum: ["Point"], default: "Point" },
+      coordinates: { type: [Number], default: undefined },
+    },
     client: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -32,9 +37,14 @@ const breakdownSchema = new mongoose.Schema(
       enum: ["pending", "assigned", "in_progress", "resolved", "cancelled"],
       default: "pending",
     },
+    resolvedAt: Date,
+    notes: [{ text: { type: String, required: true, maxlength: 1000 }, author: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, createdAt: { type: Date, default: Date.now } }],
+    history: [{ status: { type: String, required: true }, actor: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, createdAt: { type: Date, default: Date.now } }],
   },
   { timestamps: true },
 );
+
+breakdownSchema.index({ location: "2dsphere" });
 
 const Breakdown = mongoose.model("Breakdown", breakdownSchema);
 export default Breakdown;

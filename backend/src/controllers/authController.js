@@ -15,7 +15,7 @@ export const login = async (req, res) => {
         error: "email and password are mandatory",
       });
     }
-    const existinguser = await User.findOne({ email });
+    const existinguser = await User.findOne({ email: email.trim().toLowerCase() });
     if (!existinguser) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
@@ -36,7 +36,7 @@ export const login = async (req, res) => {
       },
       process.env.JWT_SECRET,
       {
-        expiresIn: process.env.JWT_EXPIRES_IN,
+        expiresIn: process.env.JWT_EXPIRES_IN || "1d",
       },
     );
 
@@ -56,6 +56,12 @@ export const login = async (req, res) => {
       error: "Internal server error",
     });
   }
+};
+
+export const getCurrentUser = async (req, res) => {
+  const user = await User.findById(req.user.userId).select("name email role techDetails");
+  if (!user) return res.status(401).json({ error: "Session is no longer valid" });
+  return res.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role, techDetails: user.techDetails } });
 };
 
 // export const register = async (req, res) => {

@@ -16,6 +16,7 @@ const router = express.Router();
 router.use(authenticate);
 
 router.post("/", authorize("client"), assignMission);
+router.post("/claim", authorize("technician"), assignMission);
 
 router.get("/", authorize("client", "technician"), getAllMissions);
 

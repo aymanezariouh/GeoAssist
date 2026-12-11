@@ -18,6 +18,7 @@ const sectorSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    active: { type: Boolean, default: true },
     geometry: {
       type: {
         type: String,

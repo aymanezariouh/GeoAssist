@@ -2,13 +2,24 @@ import mongoose from "mongoose";
 import Mission from "../models/missionSchema.js";
 import Breakdown from "../models/breakdown.schema.js";
 import User from "../models/User.schema.js";
+import Site from "../models/Site.schema.js";
+
+function distanceMeters([lon1, lat1], [lon2, lat2]) {
+  const rad = (degrees) => degrees * Math.PI / 180;
+  const deltaLat = rad(lat2 - lat1);
+  const deltaLon = rad(lon2 - lon1);
+  const a = Math.sin(deltaLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(deltaLon / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 export const assignMission = async (req, res) => {
   let session;
 
   try {
-    const clientId = req.user.userId;
-    const { breakdownId, technicianId } = req.body || {};
+    const claiming = req.user.role === "technician";
+    const { breakdownId } = req.body || {};
+    const technicianId = claiming ? req.user.userId : req.body?.technicianId;
+    const radiusKm = claiming ? Number(req.body?.radiusKm ?? 5) : 5;
 
     if (
       !mongoose.isObjectIdOrHexString(breakdownId) ||
@@ -17,6 +28,9 @@ export const assignMission = async (req, res) => {
       return res.status(400).json({
         error: "Invalid breakdown or technician ID",
       });
+    }
+    if (!Number.isFinite(radiusKm) || radiusKm < 0.1 || radiusKm > 50) {
+      return res.status(400).json({ error: "Radius must be between 0.1 and 50 km" });
     }
 
     session = await mongoose.startSession();
@@ -28,11 +42,12 @@ export const assignMission = async (req, res) => {
       const breakdown = await Breakdown.findOneAndUpdate(
         {
           _id: breakdownId,
-          client: clientId,
+          ...(claiming ? {} : { client: req.user.userId }),
           status: "pending",
         },
         {
           $set: { status: "assigned" },
+          $push: { history: { status: "assigned", actor: req.user.userId } },
         },
         { session, new: true, runValidators: true },
       );
@@ -40,6 +55,9 @@ export const assignMission = async (req, res) => {
       if (!breakdown) {
         throw new Error("BREAKDOWN_NOT_AVAILABLE");
       }
+
+      const existingMission = await Mission.exists({ technician: technicianId, status: { $in: ["pending", "accepted", "in_progress"] } }).session(session);
+      if (existingMission) throw new Error("TECHNICIAN_NOT_AVAILABLE");
 
       // 2. Verify and reserve the technician
       const technician = await User.findOneAndUpdate(
@@ -58,13 +76,22 @@ export const assignMission = async (req, res) => {
         throw new Error("TECHNICIAN_NOT_AVAILABLE");
       }
 
+      const site = !breakdown.location?.coordinates?.length
+        ? await Site.findById(breakdown.site).session(session)
+        : null;
+      const point = breakdown.location?.coordinates?.length ? breakdown.location.coordinates : site?.location?.coordinates;
+      const technicianPoint = technician.techDetails?.lastGeoJSON?.coordinates;
+      if (!point || !technicianPoint || distanceMeters(point, technicianPoint) > radiusKm * 1000) {
+        throw new Error("TECHNICIAN_OUT_OF_RANGE");
+      }
+
       // 3. Create the mission
       const missions = await Mission.create(
         [
           {
             breakdown: breakdownId,
             technician: technicianId,
-            client: clientId,
+            client: breakdown.client,
             status: "pending",
           },
         ],
@@ -89,6 +116,9 @@ export const assignMission = async (req, res) => {
       return res.status(409).json({
         error: "Technician is not available",
       });
+    }
+    if (error.message === "TECHNICIAN_OUT_OF_RANGE") {
+      return res.status(409).json({ error: "Technician must have a location within the selected radius" });
     }
 
     console.error(error);
@@ -158,6 +188,15 @@ const changeMissionStatus = async (req, res, currentStatus, newStatus) => {
         completed: "in_progress",
       };
 
+      if (newStatus === "accepted") {
+        const breakdown = await Breakdown.findOneAndUpdate(
+          { _id: mission.breakdown, status: "assigned" },
+          { $push: { history: { status: "accepted", actor: technicianId } } },
+          { session, new: true },
+        );
+        if (!breakdown) throw new Error("INVALID_TRANSITION");
+      }
+
       if (breakdownStatuses[newStatus]) {
         const breakdown = await Breakdown.findOneAndUpdate(
           {
@@ -165,9 +204,10 @@ const changeMissionStatus = async (req, res, currentStatus, newStatus) => {
             status: expectedBreakdownStatuses[newStatus],
           },
           {
-            $set: {
-              status: breakdownStatuses[newStatus],
-            },
+            $set: { status: breakdownStatuses[newStatus], ...(newStatus === "completed" ? { resolvedAt: updates.completedAt } : {}) },
+            $push: { history: newStatus === "rejected"
+              ? { $each: [{ status: "rejected", actor: technicianId }, { status: "pending", actor: technicianId }] }
+              : { status: breakdownStatuses[newStatus], actor: technicianId } },
           },
           { session, new: true, runValidators: true },
         );
@@ -236,7 +276,7 @@ export const getAllMissions = async (req, res) => {
       role === "client" ? { client: userId } : { technician: userId };
 
     const missions = await Mission.find(filter)
-      .populate("breakdown", "title description priority status")
+      .populate("breakdown", "title description priority status notes history location")
       .populate("technician", "name")
       .populate("client", "name")
       .sort({ createdAt: -1 });
@@ -267,7 +307,7 @@ export const getMissionById = async (req, res) => {
       _id: id,
       ...filter,
     })
-      .populate("breakdown", "title description priority status")
+      .populate("breakdown", "title description priority status notes history location")
       .populate("technician", "name")
       .populate("client", "name");
 

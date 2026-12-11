@@ -7,11 +7,14 @@ import {
   getBreakdownById,
   cancelBreakdown,
   findNearbyTechnicians,
+  addBreakdownNote,
 } from "../controllers/breakdownController.js";
 
 const router = express.Router();
 
-router.use(authenticate, authorize("client"));
+router.use(authenticate);
+router.post("/:id/notes", authorize("client", "technician"), addBreakdownNote);
+router.use(authorize("client"));
 
 router.post("/", createBreakdown);
 router.get("/", getAllBreakdowns);

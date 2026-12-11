@@ -23,7 +23,7 @@ export const createSite = async (req, res) => {
     }
     const existingSector = await Sector.findById(sector);
 
-    if (!existingSector) {
+    if (!existingSector || existingSector.active === false) {
       return res.status(404).json({
         error: "Sector not found",
       });
@@ -64,7 +64,6 @@ export const createSite = async (req, res) => {
         error: "The location is outside the selected sector",
       });
     }
-    console.log("Authenticated user:", req.user);
     const site = await Site.create({
       name,
       address,
@@ -94,9 +93,6 @@ export const getAllSites = async (req, res) => {
       .populate("sector", "code name_fr name_ar")
       .populate("client", "name");
 
-    console.log("Authenticated user:", req.user);
-    console.log("Client ID:", clientId);
-    console.log("Sites:", sites);
 
     return res.status(200).json({ sites });
   } catch (error) {

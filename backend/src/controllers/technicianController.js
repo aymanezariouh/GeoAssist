@@ -1,6 +1,7 @@
 import User from "../models/User.schema.js";
 import Mission from "../models/missionSchema.js";
 import mongoose from "mongoose";
+import Breakdown from "../models/breakdown.schema.js";
 
 export const updateLocation = async (req, res) => {
   try {
@@ -106,5 +107,36 @@ export const updateAvailability = async (req, res) => {
     if (session) {
       await session.endSession();
     }
+  }
+};
+
+export const getNearbyBreakdowns = async (req, res) => {
+  const radiusKm = Number(req.query.radiusKm ?? 5);
+  if (!Number.isFinite(radiusKm) || radiusKm < 0.1 || radiusKm > 50) {
+    return res.status(400).json({ error: "Radius must be between 0.1 and 50 km" });
+  }
+  try {
+    const technician = await User.findById(req.user.userId);
+    if (!technician || !technician.techDetails?.availability || !technician.techDetails?.lastGeoJSON?.coordinates) {
+      return res.status(409).json({ error: "Set your location and availability before searching" });
+    }
+    const active = await Mission.exists({ technician: req.user.userId, status: { $in: ["pending", "accepted", "in_progress"] } });
+    if (active) return res.status(409).json({ error: "Finish your active mission before searching" });
+    const breakdowns = await Breakdown.aggregate([
+      { $geoNear: {
+        near: technician.techDetails.lastGeoJSON,
+        key: "location",
+        distanceField: "distanceMeters",
+        maxDistance: radiusKm * 1000,
+        spherical: true,
+        query: { status: "pending" },
+      } },
+      { $limit: 5 },
+      { $project: { title: 1, description: 1, priority: 1, location: 1, site: 1, distanceKm: { $round: [{ $divide: ["$distanceMeters", 1000] }, 2] } } },
+    ]);
+    return res.json({ breakdowns });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: "Failed to search nearby breakdowns" });
   }
 };
