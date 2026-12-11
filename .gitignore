@@ -5,3 +5,6 @@ dist/
 !.env.example
 coverage/
 .DS_Store
+debug.log
+learning-guide/
+test-result/
