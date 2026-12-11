@@ -48,6 +48,7 @@ export default function Workspace({ session, onSignOut }) {
   const navigate = (key) => navigateTo(`/${role}/${key}`);
   const [data, setData] = useState({ sites: [], breakdowns: [], missions: [], sectors: [] });
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
@@ -73,6 +74,7 @@ export default function Workspace({ session, onSignOut }) {
               missions: missions.missions || [],
               sectors: sectors.sector || [],
             });
+            setHasLoaded(true);
           }
         } else {
           const [missions, sectors] = await Promise.all([
@@ -81,6 +83,7 @@ export default function Workspace({ session, onSignOut }) {
           ]);
           if (!controller.signal.aborted) {
             setData({ sites: [], breakdowns: [], missions: missions.missions || [], sectors: sectors.sector || [] });
+            setHasLoaded(true);
           }
         }
       } catch (error) {
@@ -148,7 +151,7 @@ export default function Workspace({ session, onSignOut }) {
           {actionError && <div className="message error" role="alert">{actionError}</div>}
           {notice && <div className="message success" role="status">{notice}</div>}
           {loading && <p className="loading-note" role="status">Updating your workspace…</p>}
-          {!loading && !loadError && (navigation.some((item) => item.key === page) ? currentPage : <section className="content-panel"><h1>Page not found</h1><button className="text-button" onClick={() => navigate("overview")}>Go to overview</button></section>)}
+          {hasLoaded && (navigation.some((item) => item.key === page) ? currentPage : <section className="content-panel"><h1>Page not found</h1><button className="text-button" onClick={() => navigate("overview")}>Go to overview</button></section>)}
         </main>
       </div>
     </div>
